@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vortex Rush</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0b0c10;
+            color: #66fcf1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .background-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(to right, rgba(102, 252, 241, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(102, 252, 241, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            animation: move-grid 2s linear infinite;
+        }
+
+        @keyframes move-grid {
+            from { background-position: 0 0; }
+            to { background-position: -50px -50px; }
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 900px;
+            width: 100%;
+            padding: 20px;
+            background-color: #1a1a2e;
+            border-radius: 1rem;
+            border: 2px solid #45a29e;
+            box-shadow: 0 0 25px #00ffc8, inset 0 0 10px #00ffc8;
+        }
+
+        canvas {
+            background-color: transparent;
+            border: 2px solid #00ffc8;
+            box-shadow: 0 0 15px #00ffc8, inset 0 0 5px #00ffc8;
+        }
+
+        .ui-panel {
+            width: 100%;
+            padding: 15px;
+            background-color: #0b0c10;
+            border-radius: 8px;
+            border: 2px solid #45a29e;
+            box-shadow: 0 0 8px #45a29e;
+            display: flex;
+            flex-direction: column; /* Changed to column to stack rows */
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .stat-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #66fcf1;
+            text-shadow: 0 0 10px #66fcf1;
+            margin-top: 5px;
+        }
+        
+        .controls-info {
+            font-size: 1rem;
+            text-align: center;
+            width: 100%;
+            margin-top: 10px;
+            color: #c5c6c7;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: #0b0c10;
+            border: 2px solid #00ffc8;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 30px #00ffc8;
+            max-width: 450px;
+            width: 90%;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .modal-title {
+            font-size: 2.5rem;
+            color: #66fcf1;
+            text-shadow: 0 0 10px #66fcf1;
+            margin-bottom: 20px;
+        }
+
+        .modal-text {
+            font-size: 1.2rem;
+            color: #c5c6c7;
+            margin-bottom: 30px;
+        }
+
+        .modal-button {
+            background-color: #00ffc8;
+            color: #000000;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-black text-gray-300">
+    <div class="background-grid"></div>
+    <div class="game-container">
+        <h1 class="text-4xl font-bold mb-4 font-[Orbitron] text-[#00ffc8] text-shadow-xl">VORTEX RUSH</h1>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <!-- Updated UI Panel to show score on the right -->
+        <div class="ui-panel">
+            <div class="w-full flex justify-between items-center mb-2">
+                <div class="stat-display">เลเวล: <span id="level-text">1</span></div>
+                <div class="stat-display">คะแนน: <span id="score-text">0</span></div>
+            </div>
+            <div class="controls-info">
+                <p>ควบคุม: ปุ่มลูกศรซ้าย/ขวา หรือ A/D</p>
+                <p>เป้าหมาย: ทำคะแนนให้ได้ 1000 แต้มเพื่อชนะด่านนี้!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for game feedback -->
+    <div id="gameModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="modal-title" class="modal-title"></h2>
+            <p id="modal-text" class="modal-text"></p>
+            <button id="modal-btn" class="modal-button">เริ่มใหม่</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreText = document.getElementById('score-text');
+        const levelText = document.getElementById('level-text');
+        const gameModal = document.getElementById('gameModal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalBtn = document.getElementById('modal-btn');
+
+        // Game state variables
+        let gameState = 'initial'; // 'initial', 'playing', 'gameOver', 'levelComplete'
+        let score = 0;
+        let gameSpeed = 5;
+        let obstacleSpawnInterval = 1000;
+        let currentLevel = 1;
+        const totalLevels = 3; // Total number of levels
+        const winScorePerLevel = 1000; // Winning score for each level
+
+        // Player object
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            width: 30,
+            height: 30,
+            speed: 7
+        };
+
+        // Obstacle array
+        let obstacles = [];
+        let lastObstacleSpawn = 0;
+        const scoreToIncreaseSpeed = 100;
+
+        // --- Game Functions ---
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            gameSpeed = 5;
+            obstacleSpawnInterval = 1000;
+            currentLevel = 1;
+            obstacles = [];
+            player.x = canvas.width / 2;
+            updateUI();
+            gameModal.classList.add('hidden');
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            modalTitle.textContent = "จบเกม!";
+            modalText.textContent = `คะแนนสุดท้ายของคุณ: ${score} และคุณไปถึงเลเวล ${currentLevel} ครับ`;
+            modalBtn.textContent = 'เริ่มใหม่';
+            gameModal.classList.remove('hidden');
+        }
+
+        function updateUI() {
+            scoreText.textContent = score;
+            levelText.textContent = currentLevel;
+        }
+
+        function levelComplete() {
+            if (currentLevel >= totalLevels) {
+                gameWon();
+            } else {
+                gameState = 'levelComplete';
+                modalTitle.textContent = `ผ่านด่านที่ ${currentLevel}!`;
+                modalText.textContent = `ยอดเยี่ยม! เตรียมตัวสำหรับด่านที่ ${currentLevel + 1} ที่จะเร็วและท้าทายกว่าเดิม!`;
+                modalBtn.textContent = 'ไปต่อ';
+                gameModal.classList.remove('hidden');
+            }
+        }
+
+        function startNextLevel() {
+            gameState = 'playing';
+            score = 0;
+            currentLevel++;
+            gameSpeed += 2; // Increase speed
+            obstacleSpawnInterval = Math.max(200, obstacleSpawnInterval - 100); // Increase spawn rate
+            obstacles = [];
+            player.x = canvas.width / 2;
+            updateUI();
+            gameModal.classList.add('hidden');
+            gameLoop();
+        }
+
+        function gameWon() {
+            gameState = 'gameOver';
+            modalTitle.textContent = "คุณชนะแล้ว!";
+            modalText.textContent = `ยอดเยี่ยม! คุณทำคะแนนได้ ${score} และเอาชนะเกมในทุกด่านได้แล้ว!`;
+            modalBtn.textContent = 'เริ่มใหม่';
+            gameModal.classList.remove('hidden');
+        }
+
+
+        // --- Drawing Functions ---
+        function drawPlayer() {
+            ctx.fillStyle = '#66fcf1';
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(player.x - player.width / 2, player.y + player.height);
+            ctx.lineTo(player.x + player.width / 2, player.y + player.height);
+            ctx.closePath();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#66fcf1';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = '#f44336';
+            obstacles.forEach(obs => {
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            });
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawPlayer();
+            drawObstacles();
+        }
+
+        // --- Game Logic ---
+        function updatePlayer(keys) {
+            if (keys['a'] || keys['ArrowLeft']) {
+                player.x -= player.speed;
+            }
+            if (keys['d'] || keys['ArrowRight']) {
+                player.x += player.speed;
+            }
+            
+            // Boundary checks
+            if (player.x - player.width / 2 < 0) player.x = player.width / 2;
+            if (player.x + player.width / 2 > canvas.width) player.x = canvas.width - player.width / 2;
+        }
+
+        function spawnObstacle() {
+            const now = Date.now();
+            if (now - lastObstacleSpawn > obstacleSpawnInterval) {
+                const obsWidth = Math.random() * 50 + 20;
+                const obsHeight = 20;
+                const obsX = Math.random() * (canvas.width - obsWidth);
+                obstacles.push({
+                    x: obsX,
+                    y: -obsHeight,
+                    width: obsWidth,
+                    height: obsHeight
+                });
+                lastObstacleSpawn = now;
+            }
+        }
+
+        function updateObstacles() {
+            obstacles.forEach(obs => {
+                obs.y += gameSpeed;
+            });
+
+            // Collision detection
+            obstacles.forEach(obs => {
+                const playerRect = {
+                    left: player.x - player.width / 2,
+                    right: player.x + player.width / 2,
+                    top: player.y,
+                    bottom: player.y + player.height
+                };
+
+                const obsRect = {
+                    left: obs.x,
+                    right: obs.x + obs.width,
+                    top: obs.y,
+                    bottom: obs.y + obs.height
+                };
+
+                if (
+                    playerRect.right > obsRect.left &&
+                    playerRect.left < obsRect.right &&
+                    playerRect.bottom > obsRect.top &&
+                    playerRect.top < obsRect.bottom
+                ) {
+                    gameOver();
+                }
+            });
+            
+            // Remove obstacles that are off-screen
+            obstacles = obstacles.filter(obs => obs.y < canvas.height);
+        }
+
+        function updateScore() {
+            score++;
+            updateUI();
+
+            // Increase speed based on score
+            if (score > 0 && score % scoreToIncreaseSpeed === 0) {
+                gameSpeed += 1;
+            }
+
+            // Check for winning condition
+            if (score >= winScorePerLevel) {
+                levelComplete();
+            }
+        }
+
+        // --- Main Game Loop ---
+        function gameLoop() {
+            if (gameState !== 'playing') return;
+            
+            const keys = getActiveKeys();
+            updatePlayer(keys);
+            updateObstacles();
+            spawnObstacle();
+            updateScore();
+            draw();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Input Handling ---
+        const keysDown = {};
+        document.addEventListener('keydown', (e) => {
+            keysDown[e.key.toLowerCase()] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keysDown[e.key.toLowerCase()] = false;
+        });
+        
+        function getActiveKeys() {
+            return keysDown;
+        }
+
+        modalBtn.addEventListener('click', () => {
+             if (gameState === 'initial' || modalBtn.textContent === 'เริ่มใหม่') {
+                startGame();
+            } else if (gameState === 'levelComplete') {
+                startNextLevel();
+            }
+        });
+
+        window.onload = () => {
+            modalTitle.textContent = "Vortex Rush";
+            modalText.textContent = `ใช้ปุ่มลูกศรซ้าย/ขวา หรือ A/D เพื่อหลบสิ่งกีดขวาง! เป้าหมายคือทำคะแนนให้ถึง 1000 แต้มเพื่อผ่านแต่ละด่าน! มีทั้งหมด ${totalLe
+            gameModal.classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>
